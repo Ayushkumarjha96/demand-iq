@@ -1,6 +1,8 @@
 import pandas as pd
 import os
 
+from feature_schema import add_model_features, assert_feature_quality
+
 # ==========================================
 # DemandIQ - Feature Engineering
 # ==========================================
@@ -16,75 +18,17 @@ df["date"] = pd.to_datetime(df["date"])
 # Sort chronologically
 df = df.sort_values("date").reset_index(drop=True)
 
-# ==========================================
-# Lag Features
-# ==========================================
+print("Creating lag, rolling, calendar, and promotion features...")
 
-print("Creating lag features...")
-
-df["sales_lag_1"] = df["total_sales"].shift(1)
-
-df["sales_lag_7"] = df["total_sales"].shift(7)
-
-df["sales_lag_14"] = df["total_sales"].shift(14)
-
-df["sales_lag_28"] = df["total_sales"].shift(28)
-
-# ==========================================
-# Rolling Features
-# IMPORTANT:
-# Shift first to prevent data leakage
-# ==========================================
-
-print("Creating rolling features...")
-
-df["sales_rolling_7"] = (
-    df["total_sales"]
-    .shift(1)
-    .rolling(7)
-    .mean()
-)
-
-df["sales_rolling_14"] = (
-    df["total_sales"]
-    .shift(1)
-    .rolling(14)
-    .mean()
-)
-
-df["sales_rolling_28"] = (
-    df["total_sales"]
-    .shift(1)
-    .rolling(28)
-    .mean()
-)
-
-# ==========================================
-# Additional Calendar Features
-# ==========================================
-
-df["quarter"] = df["date"].dt.quarter
-
-df["day_of_year"] = df["date"].dt.dayofyear
-
-df["week_of_month"] = (
-    (df["date"].dt.day - 1) // 7 + 1
-)
-
-# ==========================================
-# Promotion Features
-# ==========================================
-
-df["promotion_ratio"] = (
-    df["total_promotion"] /
-    (df["active_stores"] + 1)
-)
+df = add_model_features(df)
 
 # ==========================================
 # Remove rows created by lagging
 # ==========================================
 
 df = df.dropna().reset_index(drop=True)
+
+assert_feature_quality(df)
 
 # ==========================================
 # Save
@@ -100,6 +44,12 @@ print("==========================================")
 
 print(f"Rows: {len(df):,}")
 print(f"Columns: {len(df.columns)}")
+print(f"Weekend rows: {(df['is_weekend'] == 1).sum():,}")
+print(f"Weekday rows: {(df['is_weekend'] == 0).sum():,}")
+print(
+    "promotion_ratio correlation with total_promotion: "
+    f"{df['promotion_ratio'].corr(df['total_promotion']):.4f}"
+)
 
 print("\nFeatures:")
 print(df.columns.tolist())

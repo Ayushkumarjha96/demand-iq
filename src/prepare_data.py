@@ -1,6 +1,8 @@
 import pandas as pd
 import os
 
+from feature_schema import align_oil_prices
+
 # ==============================
 # DemandIQ - Data Preparation
 # ==============================
@@ -48,15 +50,14 @@ print("Loading oil prices...")
 
 oil = pd.read_csv(f"{RAW_PATH}/oil.csv")
 
-oil["date"] = pd.to_datetime(oil["date"])
-
-oil = oil.rename(columns={"dcoilwtico": "oil_price"})
-
+# Align weekday oil prices onto the sales calendar before filling them.
+# Otherwise every weekend stays missing and is later dropped.
+oil = align_oil_prices(
+    oil,
+    start=daily["date"].min(),
+    end=daily["date"].max(),
+)
 oil = oil[["date", "oil_price"]]
-
-# Fill missing oil prices
-oil["oil_price"] = oil["oil_price"].interpolate()
-oil["oil_price"] = oil["oil_price"].ffill().bfill()
 
 # ==============================
 # Holiday information
@@ -95,6 +96,25 @@ daily = daily.merge(
 
 daily["is_holiday"] = daily["is_holiday"].fillna(0).astype(int)
 
+if daily["oil_price"].isna().any():
+    raise ValueError(
+        "oil_price is missing after the daily merge. "
+        "Weekend and holiday dates must receive an interpolated price."
+    )
+
+for column in ("active_stores", "product_families"):
+    if daily[column].isna().any() or (daily[column] <= 0).any():
+        raise ValueError(
+            f"{column} must be positive and derived from the raw data. "
+            "Refusing to replace it with a hard-coded count."
+        )
+    print(
+        f"{column}: min={int(daily[column].min())} "
+        f"max={int(daily[column].max())} "
+        f"unique={daily[column].nunique()} "
+        "(derived from data, not hard-coded)"
+    )
+
 # ==============================
 # Calendar features
 # ==============================
@@ -108,6 +128,12 @@ daily["week_of_year"] = daily["date"].dt.isocalendar().week.astype(int)
 daily["is_weekend"] = (
     daily["day_of_week"] >= 5
 ).astype(int)
+
+if daily["is_weekend"].nunique() < 2:
+    raise ValueError(
+        "is_weekend is constant. The daily series should contain both "
+        "weekdays and weekends."
+    )
 
 # ==============================
 # Sort by date

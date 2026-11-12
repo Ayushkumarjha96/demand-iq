@@ -2,7 +2,10 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import joblib
+import json
 import os
+
+from feature_schema import SCHEMA_VERSION
 
 # ==========================================
 # DemandIQ - Model Evaluation
@@ -20,30 +23,19 @@ df = pd.read_csv(DATA_PATH)
 df["date"] = pd.to_datetime(df["date"])
 df = df.sort_values("date").reset_index(drop=True)
 
-features = [
-    "total_promotion",
-    "active_stores",
-    "product_families",
-    "oil_price",
-    "is_holiday",
-    "year",
-    "month",
-    "day",
-    "day_of_week",
-    "week_of_year",
-    "is_weekend",
-    "sales_lag_1",
-    "sales_lag_7",
-    "sales_lag_14",
-    "sales_lag_28",
-    "sales_rolling_7",
-    "sales_rolling_14",
-    "sales_rolling_28",
-    "quarter",
-    "day_of_year",
-    "week_of_month",
-    "promotion_ratio"
-]
+CONFIG_PATH = "models/model_config.json"
+
+with open(CONFIG_PATH) as config_file:
+    config = json.load(config_file)
+
+if config.get("feature_schema_version") != SCHEMA_VERSION:
+    raise RuntimeError(
+        "models/model_config.json is not feature schema version "
+        f"{SCHEMA_VERSION}. Run src/train_models.py before evaluation "
+        "so the saved model matches the corrected feature schema."
+    )
+
+features = config["features"]
 
 # ==========================================
 # Test Data

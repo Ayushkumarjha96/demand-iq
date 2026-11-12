@@ -8,6 +8,15 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 from xgboost import XGBRegressor
 
+from feature_schema import (
+    FEATURE_COLUMNS,
+    KNOWN_FUTURE_FEATURES,
+    LAGGED_FEATURES,
+    MIXED_FEATURES,
+    SCHEMA_VERSION,
+    assert_feature_quality,
+)
+
 # ==========================================
 # DemandIQ - Model Training
 # ==========================================
@@ -29,31 +38,15 @@ df = df.sort_values("date").reset_index(drop=True)
 # ==========================================
 
 target = "total_sales"
+features = list(FEATURE_COLUMNS)
 
-features = [
-    "total_promotion",
-    "active_stores",
-    "product_families",
-    "oil_price",
-    "is_holiday",
-    "year",
-    "month",
-    "day",
-    "day_of_week",
-    "week_of_year",
-    "is_weekend",
-    "sales_lag_1",
-    "sales_lag_7",
-    "sales_lag_14",
-    "sales_lag_28",
-    "sales_rolling_7",
-    "sales_rolling_14",
-    "sales_rolling_28",
-    "quarter",
-    "day_of_year",
-    "week_of_month",
-    "promotion_ratio"
-]
+assert_feature_quality(df)
+print(f"Weekend rows: {(df['is_weekend'] == 1).sum():,}")
+print(f"Weekday rows: {(df['is_weekend'] == 0).sum():,}")
+print(
+    "promotion_ratio correlation with total_promotion: "
+    f"{df['promotion_ratio'].corr(df['total_promotion']):.4f}"
+)
 
 X = df[features]
 y = df[target]
@@ -258,6 +251,13 @@ if best_model is not None:
 config = {
     "target": target,
     "features": features,
+    "feature_schema_version": SCHEMA_VERSION,
+    "known_future_features": KNOWN_FUTURE_FEATURES,
+    "lagged_features": LAGGED_FEATURES,
+    "mixed_features": MIXED_FEATURES,
+    "promotion_ratio_definition": (
+        "total_promotion / (prior_28_day_mean + 1)"
+    ),
     "best_model": best_model_name,
     "split_ratio": 0.80,
     "train_start": str(df["date"].iloc[0].date()),
