@@ -8,7 +8,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 from xgboost import XGBRegressor
 
-from feature_schema import (
+from .feature_schema import (
     FEATURE_COLUMNS,
     KNOWN_FUTURE_FEATURES,
     LAGGED_FEATURES,
@@ -219,7 +219,7 @@ print(
 # ==========================================
 
 best_row = results_df.loc[
-    results_df["MAE"].idxmin()
+    results_df["MAPE"].idxmin()
 ]
 
 best_model_name = best_row["model"]

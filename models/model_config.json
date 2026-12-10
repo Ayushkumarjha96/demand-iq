@@ -54,7 +54,7 @@
         "promotion_ratio"
     ],
     "promotion_ratio_definition": "total_promotion / (prior_28_day_mean + 1)",
-    "best_model": "Random Forest",
+    "best_model": "XGBoost",
     "split_ratio": 0.8,
     "train_start": "2013-01-29",
     "train_end": "2016-09-16",

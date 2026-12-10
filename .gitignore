@@ -1,12 +1,10 @@
-# Virtual environment
+# Virtual environments
 venv/
+.venv/
 
 # Python cache
 __pycache__/
 *.pyc
-
-# Raw Kaggle data - too large for GitHub
-data/raw/
 
 # OS files
 .DS_Store
@@ -14,3 +12,10 @@ Thumbs.db
 
 # Temporary files
 *.tmp
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Secrets
+.env
+data/raw/train.csv
